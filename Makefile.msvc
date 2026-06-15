@@ -1,0 +1,86 @@
+# Makefile for CAST-256 CLI utility (Windows with MSVC)
+#
+# Usage: nmake -f Makefile.msvc
+
+# MSVC Compiler settings
+CC = cl
+CFLAGS = /W4 /O2 /nologo /D_CRT_SECURE_NO_WARNINGS
+LDFLAGS = /nologo
+TARGET = cast256.exe
+
+# Source files
+SOURCES = main.c cast.c
+HEADERS = std_defs.h
+OBJECTS = main.obj cast.obj
+
+# Default target
+all: $(TARGET)
+	@echo.
+	@echo ================================================================
+	@echo   Build successful! Executable: $(TARGET)
+	@echo ================================================================
+	@echo.
+
+# Build executable
+$(TARGET): $(OBJECTS)
+	@echo.
+	@echo ================================================================
+	@echo   Linking $(TARGET)...
+	@echo ================================================================
+	$(CC) $(OBJECTS) /Fe$(TARGET) $(LDFLAGS)
+
+# Compile C files
+.c.obj:
+	@echo Compiling $<...
+	$(CC) $(CFLAGS) /c $<
+
+# Dependencies
+main.obj: main.c std_defs.h
+cast.obj: cast.c std_defs.h
+
+# Clean build artifacts
+clean:
+	@echo Cleaning build artifacts...
+	@if exist *.obj del /Q *.obj
+	@if exist $(TARGET) del /Q $(TARGET)
+	@if exist *.pdb del /Q *.pdb
+	@echo Clean complete!
+
+# Install
+install: $(TARGET)
+	@echo Installing $(TARGET)...
+	@if not exist bin mkdir bin
+	@copy $(TARGET) bin\
+	@echo Installation complete!
+
+# Test
+test: $(TARGET)
+	@echo.
+	@echo Testing $(TARGET)...
+	@echo.
+	@$(TARGET) --help
+
+# Demo
+demo: $(TARGET)
+	@echo.
+	@echo ================================================================
+	@echo   Running CAST-256 Demo
+	@echo ================================================================
+	@echo.
+	@echo Creating test file...
+	@echo This is a test file for CAST-256 encryption. > test_input.txt
+	@echo.
+	@echo Encrypting with password...
+	@$(TARGET) -e -i test_input.txt -o test_encrypted.bin -p MySecretPassword123
+	@echo.
+	@echo Decrypting...
+	@$(TARGET) -d -i test_encrypted.bin -o test_output.txt -p MySecretPassword123
+	@echo.
+	@echo Comparing files...
+	@fc /B test_input.txt test_output.txt
+	@echo.
+	@echo ================================================================
+	@echo   Demo complete!
+	@echo ================================================================
+	@echo.
+

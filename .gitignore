@@ -1,0 +1,40 @@
+# Compiled executables
+*.exe
+*.out
+
+# Object files
+*.o
+*.obj
+
+# Debug files
+*.pdb
+*.ilk
+
+# Test files
+test_*.txt
+test_*.bin
+test_encrypted.*
+test_output.*
+test_decrypted.*
+
+# Build directories
+bin/
+build/
+Release/
+Debug/
+
+# IDE files
+.vs/
+.vscode/
+*.suo
+*.user
+
+# Backup files
+*~
+*.bak
+*.swp
+
+# Windows temporary files
+Thumbs.db
+desktop.ini
+

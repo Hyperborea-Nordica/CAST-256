@@ -1,0 +1,217 @@
+╔═══════════════════════════════════════════════════════════════╗
+║              CAST-256 CLI Utility - Examples                  ║
+╚═══════════════════════════════════════════════════════════════╝
+
+This file contains practical examples for using the CAST-256 utility.
+
+═══════════════════════════════════════════════════════════════
+1. BASIC USAGE
+═══════════════════════════════════════════════════════════════
+
+# Show help
+cast256.exe --help
+
+# Show version
+cast256.exe --version
+
+═══════════════════════════════════════════════════════════════
+2. PASSWORD-BASED ENCRYPTION (EASIEST)
+═══════════════════════════════════════════════════════════════
+
+# Encrypt a text file
+cast256.exe -e -i document.txt -o document.enc -p MyPassword
+
+# Decrypt back
+cast256.exe -d -i document.enc -o document.txt -p MyPassword
+
+═══════════════════════════════════════════════════════════════
+3. HEX KEY ENCRYPTION (MORE SECURE)
+═══════════════════════════════════════════════════════════════
+
+# Generate a random 256-bit key (PowerShell):
+# $key = -join ((0..63) | ForEach-Object {'{0:X}' -f (Get-Random -Maximum 16)})
+
+# Encrypt with 256-bit key (64 hex chars)
+cast256.exe -e -i data.bin -o data.enc ^
+    -k 0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF
+
+# Decrypt with same key
+cast256.exe -d -i data.enc -o data.bin ^
+    -k 0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF
+
+# 128-bit key (32 hex chars)
+cast256.exe -e -i file.txt -o file.enc ^
+    -k 0123456789ABCDEF0123456789ABCDEF
+
+# 192-bit key (48 hex chars)
+cast256.exe -e -i file.txt -o file.enc ^
+    -k 0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF
+
+═══════════════════════════════════════════════════════════════
+4. CIPHER MODES
+═══════════════════════════════════════════════════════════════
+
+# CBC mode (default, recommended)
+cast256.exe -e -i file.txt -o file.enc -p password -m cbc
+
+# ECB mode (less secure)
+cast256.exe -e -i file.txt -o file.enc -p password -m ecb
+
+# CBC with custom IV
+cast256.exe -e -i file.txt -o file.enc -p password ^
+    --iv 0123456789ABCDEF0123456789ABCDEF
+
+═══════════════════════════════════════════════════════════════
+5. WORKING WITH BINARY FILES
+═══════════════════════════════════════════════════════════════
+
+# Encrypt an image
+cast256.exe -e -i photo.jpg -o photo.enc -p SecurePass123
+
+# Decrypt the image
+cast256.exe -d -i photo.enc -o photo_decrypted.jpg -p SecurePass123
+
+# Encrypt a database backup
+cast256.exe -e -i database.db -o database.db.enc -p DBPassword
+
+═══════════════════════════════════════════════════════════════
+6. BATCH PROCESSING (PowerShell)
+═══════════════════════════════════════════════════════════════
+
+# Encrypt all .txt files in current directory
+Get-ChildItem *.txt | ForEach-Object {
+    .\cast256.exe -e -i $_.Name -o "$($_.BaseName).enc" -p MyPassword
+}
+
+# Decrypt all .enc files
+Get-ChildItem *.enc | ForEach-Object {
+    $outName = $_.Name -replace '.enc$', '_decrypted.txt'
+    .\cast256.exe -d -i $_.Name -o $outName -p MyPassword
+}
+
+# Encrypt files in subdirectories
+Get-ChildItem -Recurse *.doc | ForEach-Object {
+    .\cast256.exe -e -i $_.FullName -o "$($_.FullName).enc" -p Pass
+}
+
+═══════════════════════════════════════════════════════════════
+7. COMMAND LINE (CMD) BATCH PROCESSING
+═══════════════════════════════════════════════════════════════
+
+# Encrypt all .txt files
+for %f in (*.txt) do cast256.exe -e -i "%f" -o "%f.enc" -p MyPass
+
+# Decrypt all .enc files
+for %f in (*.enc) do cast256.exe -d -i "%f" -o "%~nf" -p MyPass
+
+═══════════════════════════════════════════════════════════════
+8. TESTING AND VERIFICATION
+═══════════════════════════════════════════════════════════════
+
+# Create test file
+echo This is a test > test.txt
+
+# Encrypt it
+cast256.exe -e -i test.txt -o test.enc -p TestPass
+
+# Decrypt it
+cast256.exe -d -i test.enc -o test_out.txt -p TestPass
+
+# Compare files (should be identical)
+fc /B test.txt test_out.txt
+
+═══════════════════════════════════════════════════════════════
+9. SECURE FILE DELETION AFTER ENCRYPTION
+═══════════════════════════════════════════════════════════════
+
+# Encrypt and securely delete original (PowerShell)
+.\cast256.exe -e -i sensitive.doc -o sensitive.enc -p SecurePass
+if ($LASTEXITCODE -eq 0) {
+    # Overwrite with random data before deletion
+    $bytes = [System.IO.File]::ReadAllBytes("sensitive.doc")
+    $random = New-Object byte[] $bytes.Length
+    (New-Object Random).NextBytes($random)
+    [System.IO.File]::WriteAllBytes("sensitive.doc", $random)
+    Remove-Item sensitive.doc
+}
+
+═══════════════════════════════════════════════════════════════
+10. ERROR HANDLING IN SCRIPTS
+═══════════════════════════════════════════════════════════════
+
+@echo off
+cast256.exe -e -i file.txt -o file.enc -p password
+if %ERRORLEVEL% EQU 0 (
+    echo Encryption successful!
+    del file.txt
+) else (
+    echo Encryption failed!
+    exit /b 1
+)
+
+═══════════════════════════════════════════════════════════════
+11. WORKING WITH STANDARD STREAMS
+═══════════════════════════════════════════════════════════════
+
+Note: Current implementation works with files only.
+For stdin/stdout support, you would need to modify the code.
+
+═══════════════════════════════════════════════════════════════
+12. ADVANCED: KEY GENERATION
+═══════════════════════════════════════════════════════════════
+
+# Generate cryptographically secure key (PowerShell)
+$key = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$bytes = New-Object byte[] 32
+$key.GetBytes($bytes)
+$hexKey = ($bytes | ForEach-Object { $_.ToString("X2") }) -join ''
+Write-Host "Generated key: $hexKey"
+
+# Save key to file securely
+$hexKey | Out-File -FilePath key.txt -NoNewline
+# Use with: -k $(Get-Content key.txt)
+
+═══════════════════════════════════════════════════════════════
+13. TROUBLESHOOTING
+═══════════════════════════════════════════════════════════════
+
+# Problem: Wrong password on decryption
+# Result: Garbage output, file appears corrupted
+# Solution: Make sure you use the exact same password/key
+
+# Problem: File size is larger after encryption
+# Reason: Padding (up to 16 bytes) + IV (16 bytes in CBC mode)
+# Normal behavior
+
+# Problem: "Cannot open file" error
+# Check: File exists, not in use, correct path, proper permissions
+
+═══════════════════════════════════════════════════════════════
+14. SECURITY BEST PRACTICES
+═══════════════════════════════════════════════════════════════
+
+✓ Use strong passwords (12+ characters, mixed case, numbers, symbols)
+✓ Use CBC mode instead of ECB
+✓ Generate unique IV for each encryption (done automatically in CBC)
+✓ Store keys separately from encrypted data
+✓ Use key files instead of command-line passwords when possible
+✓ Test decryption before deleting original files
+✓ Keep backups of important data
+✓ Don't reuse IVs with the same key
+
+═══════════════════════════════════════════════════════════════
+15. PERFORMANCE TIPS
+═══════════════════════════════════════════════════════════════
+
+# Large files: Encryption/decryption is done in 16-byte blocks
+# Speed is generally limited by disk I/O, not CPU
+
+# Rough performance (depends on hardware):
+# - Small files (< 1 MB): Nearly instant
+# - Medium files (1-100 MB): Seconds
+# - Large files (> 100 MB): Minutes
+
+═══════════════════════════════════════════════════════════════
+
+For more information, see README.md
+
